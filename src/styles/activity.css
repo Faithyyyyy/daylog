@@ -1,0 +1,86 @@
+.month-panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 22px 24px;
+  margin-bottom: 26px;
+}
+.month-header,
+.month-header > div,
+.month-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.month-header > div {
+  gap: 9px;
+  justify-content: flex-start;
+}
+.month-header > div svg {
+  color: var(--muted);
+}
+.month-header b {
+  font-size: 12px;
+  font-weight: 600;
+}
+.month-header > span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.month-header > span b {
+  color: var(--accent);
+}
+.heatmap {
+  display: grid;
+  grid-template-columns: repeat(31, 1fr);
+  gap: 6px;
+  margin: 20px 0 14px;
+}
+.day-cell {
+  background: var(--line);
+  aspect-ratio: 1;
+  border-radius: 4px;
+  position: relative;
+}
+.day-cell.current {
+  outline: 2px solid #e9b84d;
+  outline-offset: 3px;
+}
+.day-cell.current span {
+  position: absolute;
+  inset: 40%;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.month-footer {
+  font-size: 10px;
+  color: var(--muted);
+  gap: 12px;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+.level-0 {
+  background: var(--line);
+}
+.level-1 {
+  background: #dce1fa;
+}
+.level-2 {
+  background: #adb8f2;
+}
+.level-3 {
+  background: #7b8ae8;
+}
+.level-4,
+.level-5 {
+  background: #4859dc;
+}

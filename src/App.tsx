@@ -1,0 +1,66 @@
+import { useState } from 'react'
+import { Sidebar } from './components/layout/Sidebar'
+import { Topbar } from './components/layout/Topbar'
+import { PageHeading } from './components/layout/PageHeading'
+import { PageFooter } from './components/layout/PageFooter'
+import { AccountPanel } from './features/auth/AccountPanel'
+import { useAuth } from './features/auth/useAuth'
+import { DaylogWorkspace } from './features/daylog/DaylogWorkspace'
+import type { View } from './features/daylog/types'
+import './styles/app.css'
+export default function App() {
+  const [tab, setTab] = useState<View>('today')
+  const [dark, setDark] = useState(false)
+  const [date, setDate] = useState(() => new Date())
+  const [accountError, setAccountError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const { session, loading, error } = useAuth()
+  function navigate(view: View) {
+    setTab(view)
+    window.scrollTo(0, 0)
+  }
+  return (
+    <div className={dark ? 'app dark' : 'app'}>
+      <Sidebar
+        tab={tab}
+        dark={dark}
+        onNavigate={navigate}
+        onToggleTheme={() => setDark((current) => !current)}
+      />
+      <main>
+        <Topbar tab={tab} />
+        <div className="content">
+          <PageHeading tab={tab} date={date} />
+          {loading ? (
+            <p className="panel" role="status">
+              Opening your journal…
+            </p>
+          ) : (
+            <>
+              <AccountPanel
+                email={session?.user.email}
+                pending={saving}
+                onError={setAccountError}
+              />
+              {(accountError || error) && (
+                <p className="save-error" role="alert">
+                  {accountError || error}
+                </p>
+              )}
+              <DaylogWorkspace
+                key={session?.user.id ?? 'browser'}
+                userId={session?.user.id}
+                tab={tab}
+                date={date}
+                onDateChange={setDate}
+                onNavigate={navigate}
+                onSavingChange={setSaving}
+              />
+            </>
+          )}
+          <PageFooter />
+        </div>
+      </main>
+    </div>
+  )
+}

@@ -1,0 +1,92 @@
+import { useEffect } from 'react'
+import type { View } from './types'
+import { useDaylog } from './hooks/useDaylog'
+import { DatePicker } from './components/DatePicker'
+import { MonthActivity } from './components/MonthActivity'
+import { SaveBar } from './components/SaveBar'
+import { TodayPage } from './pages/TodayPage'
+import { WeekPage } from './pages/WeekPage'
+import { RecapPage } from './pages/RecapPage'
+import { HistoryPage } from './pages/HistoryPage'
+import { dateKey, parseDateKey } from './utils/dates'
+import { exportDaylog } from './utils/export'
+interface DaylogWorkspaceProps {
+  userId?: string
+  tab: View
+  date: Date
+  onDateChange: (date: Date) => void
+  onNavigate: (view: View) => void
+  onSavingChange: (saving: boolean) => void
+}
+export function DaylogWorkspace({
+  userId,
+  tab,
+  date,
+  onDateChange,
+  onNavigate,
+  onSavingChange,
+}: DaylogWorkspaceProps) {
+  const log = useDaylog(date, userId)
+  useEffect(() => {
+    onSavingChange(log.saving)
+  }, [log.saving, onSavingChange])
+  function openDay(key: string) {
+    onDateChange(parseDateKey(key))
+    onNavigate('today')
+  }
+  return (
+    <>
+      {tab !== 'history' && <DatePicker date={date} onChange={onDateChange} />}
+      <SaveBar
+        cloud={Boolean(userId)}
+        pending={log.pending}
+        loading={log.loading}
+        saving={log.saving}
+        error={log.error}
+        storageError={log.storageError}
+        message={log.saveMessage}
+        onSave={log.saveChanges}
+        onRetry={log.retryConnection}
+        onExport={() => exportDaylog(log.document)}
+      />
+      {tab !== 'history' && (
+        <MonthActivity
+          entries={log.entries}
+          date={date}
+          onSelectDate={(day) => openDay(dateKey(day))}
+        />
+      )}
+      <fieldset
+        className="workspace-fields"
+        disabled={log.loading || log.saving}
+      >
+        {tab === 'today' && (
+          <TodayPage
+            key={dateKey(date)}
+            entry={log.entry}
+            update={log.updateEntry}
+          />
+        )}
+        {tab === 'week' && (
+          <WeekPage
+            entries={log.entries}
+            date={date}
+            reflection={log.reflection}
+            onReflectionChange={log.setReflection}
+          />
+        )}
+        {tab === 'recap' && (
+          <RecapPage
+            entries={log.entries}
+            date={date}
+            draft={log.draft}
+            onDraftChange={log.setDraft}
+          />
+        )}
+        {tab === 'history' && (
+          <HistoryPage entries={log.entries} onOpen={openDay} />
+        )}
+      </fieldset>
+    </>
+  )
+}

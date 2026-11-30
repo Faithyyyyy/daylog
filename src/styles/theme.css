@@ -1,0 +1,24 @@
+.app {
+  --bg: #f5f6fa;
+  --surface: #fff;
+  --ink: #202438;
+  --muted: #7a8093;
+  --line: #e7e9f0;
+  --accent: #4859dc;
+  --soft: #eef0ff;
+  --input: #fafbfe;
+  display: flex;
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--ink);
+}
+.app.dark {
+  --bg: #12151f;
+  --surface: #1b1f2d;
+  --ink: #ecedf7;
+  --muted: #9ca4bb;
+  --line: #303649;
+  --accent: #9ba8ff;
+  --soft: #2b3355;
+  --input: #171b28;
+}
