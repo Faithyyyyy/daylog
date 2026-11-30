@@ -1,4 +1,5 @@
 .app {
+  --hosting-badge-clearance: 0px;
   --bg: #f5f6fa;
   --surface: #fff;
   --ink: #202438;
@@ -21,4 +22,9 @@
   --accent: #9ba8ff;
   --soft: #2b3355;
   --input: #171b28;
+}
+
+/* Leave a separate strip below mobile navigation for Netlify's hosting badge. */
+.app[data-hosting='netlify'] {
+  --hosting-badge-clearance: 80px;
 }

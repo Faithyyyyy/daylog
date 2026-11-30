@@ -8,6 +8,11 @@ import { useAuth } from './features/auth/useAuth'
 import { DaylogWorkspace } from './features/daylog/DaylogWorkspace'
 import type { View } from './features/daylog/types'
 import './styles/app.css'
+
+const isNetlifyHosted =
+  import.meta.env.VITE_NETLIFY_HOSTED === true ||
+  window.location.hostname.endsWith('.netlify.app')
+
 export default function App() {
   const [tab, setTab] = useState<View>('today')
   const [dark, setDark] = useState(false)
@@ -20,7 +25,10 @@ export default function App() {
     window.scrollTo(0, 0)
   }
   return (
-    <div className={dark ? 'app dark' : 'app'}>
+    <div
+      className={dark ? 'app dark' : 'app'}
+      data-hosting={isNetlifyHosted ? 'netlify' : undefined}
+    >
       <Sidebar
         tab={tab}
         dark={dark}

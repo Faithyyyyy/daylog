@@ -9,4 +9,9 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react(), tailwindcss()],
+  define: {
+    'import.meta.env.VITE_NETLIFY_HOSTED': JSON.stringify(
+      process.env.NETLIFY === 'true',
+    ),
+  },
 })

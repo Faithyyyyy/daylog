@@ -76,7 +76,9 @@
     width: 100%;
     position: fixed;
     top: auto;
-    bottom: 0;
+    bottom: calc(
+      var(--hosting-badge-clearance) + env(safe-area-inset-bottom, 0px)
+    );
     height: 75px;
     border-right: 0;
     border-top: 1px solid var(--line);
@@ -112,7 +114,10 @@
     padding: 0 22px;
   }
   .content {
-    padding: 27px 20px 95px;
+    padding: 27px 20px
+      calc(
+        95px + var(--hosting-badge-clearance) + env(safe-area-inset-bottom, 0px)
+      );
   }
   .page-heading {
     margin-bottom: 24px;
