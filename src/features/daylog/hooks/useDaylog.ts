@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { DaylogDocument, StoredDaylog, UpdateEntry } from '../types'
 import { createEmptyEntry } from '../utils/entry'
+import { mergeCloud, applySaveReceipt } from '../utils/sync'
 import { dateKey, monthKey, weekKey } from '../utils/dates'
 import {
   emptyStore,
@@ -8,38 +9,6 @@ import {
   saveLocalStore,
 } from '../services/localStorage'
 import { loadDaylog, saveDaylog } from '../services/daylogRepository'
-function mergeRecords<T>(
-  remote: Record<string, T>,
-  local: Record<string, T>,
-  pending: string[],
-): Record<string, T> {
-  return {
-    ...remote,
-    ...Object.fromEntries(pending.map((key) => [key, local[key]])),
-  }
-}
-function mergeCloud(remote: DaylogDocument, local: StoredDaylog): StoredDaylog {
-  return {
-    ...local,
-    document: {
-      entries: mergeRecords(
-        remote.entries,
-        local.document.entries,
-        local.pending.entries,
-      ),
-      reflections: mergeRecords(
-        remote.reflections,
-        local.document.reflections,
-        local.pending.reflections,
-      ),
-      drafts: mergeRecords(
-        remote.drafts,
-        local.document.drafts,
-        local.pending.drafts,
-      ),
-    },
-  }
-}
 export function useDaylog(date: Date, userId?: string) {
   const baseStorageKey = `daylog.v2.${userId ?? 'browser'}`
   const [initial] = useState(() => {
@@ -65,6 +34,10 @@ export function useDaylog(date: Date, userId?: string) {
   const [cloudLoaded, setCloudLoaded] = useState(!userId)
   const [saveMessage, setSaveMessage] = useState('')
   const [retryCount, setRetryCount] = useState(0)
+  const [cloudDocument, setCloudDocument] = useState<DaylogDocument | null>(
+    null,
+  )
+  const [lastFetchedAt, setLastFetchedAt] = useState('')
   const selectedKey = dateKey(date)
   const selectedWeek = weekKey(date)
   const selectedMonth = monthKey(date)
@@ -86,6 +59,8 @@ export function useDaylog(date: Date, userId?: string) {
         if (cancelled) return
         setStore((local) => mergeCloud(remote, local))
         setCloudLoaded(true)
+        setCloudDocument(remote)
+        setLastFetchedAt(new Date().toISOString())
         setError('')
       })
       .catch((reason) => {
@@ -144,6 +119,7 @@ export function useDaylog(date: Date, userId?: string) {
   async function saveChanges() {
     const snapshot = store
     setError('')
+    setSaveMessage('')
     setSaving(true)
     try {
       if (!userId) saveLocalStore(storageKey, snapshot)
@@ -152,30 +128,17 @@ export function useDaylog(date: Date, userId?: string) {
           throw new Error(
             'Load your cloud logs before saving. Use Retry connection first.',
           )
-        await saveDaylog(userId, snapshot.document, snapshot.pending)
-        setStore((current) => ({
-          ...current,
-          pending: {
-            entries: current.pending.entries.filter(
-              (key) =>
-                !snapshot.pending.entries.includes(key) ||
-                current.document.entries[key] !==
-                  snapshot.document.entries[key],
-            ),
-            reflections: current.pending.reflections.filter(
-              (key) =>
-                !snapshot.pending.reflections.includes(key) ||
-                current.document.reflections[key] !==
-                  snapshot.document.reflections[key],
-            ),
-            drafts: current.pending.drafts.filter(
-              (key) =>
-                !snapshot.pending.drafts.includes(key) ||
-                current.document.drafts[key] !== snapshot.document.drafts[key],
-            ),
-          },
-        }))
-        setSaveMessage('Saved to Supabase')
+        const receipt = await saveDaylog(
+          userId,
+          snapshot.document,
+          snapshot.pending,
+        )
+        setStore((current) =>
+          applySaveReceipt(current, snapshot, receipt.document),
+        )
+        setCloudDocument(receipt.document)
+        setLastFetchedAt(receipt.verifiedAt)
+        setSaveMessage('Saved to Supabase and verified')
       } else {
         setSaveMessage('Saved in this browser')
       }
@@ -190,6 +153,9 @@ export function useDaylog(date: Date, userId?: string) {
     }
   }
   function retryConnection() {
+    if (!userId) return
+    setCloudLoaded(false)
+    setSaveMessage('')
     setLoading(true)
     setError('')
     setRetryCount((count) => count + 1)
@@ -211,6 +177,8 @@ export function useDaylog(date: Date, userId?: string) {
     storageError,
     pending,
     cloudLoaded,
+    cloudDocument,
+    lastFetchedAt,
     saveMessage,
     saveChanges,
     retryConnection,

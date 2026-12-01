@@ -47,7 +47,12 @@ beforeEach(() => {
     reflections: {},
     drafts: {},
   })
-  repository.saveDaylog.mockResolvedValue(undefined)
+  repository.saveDaylog.mockImplementation(
+    async (_userId: string, document: DaylogDocument) => ({
+      document: structuredClone(document),
+      verifiedAt: new Date().toISOString(),
+    }),
+  )
 })
 afterEach(() => {
   cleanup()
@@ -95,7 +100,7 @@ describe('opening saved entries from History', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Good' }))
     fireEvent.click(screen.getByRole('button', { name: '4' }))
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
-    await screen.findByText('Saved to Supabase')
+    await screen.findByText('Saved to Supabase and verified')
 
     const [owner, saved, pending] = repository.saveDaylog.mock.calls[0] as [
       string,
@@ -192,4 +197,52 @@ describe('opening saved entries from History', () => {
     ).toBeNull()
     expect(screen.getByText('Your story starts with one day')).toBeTruthy()
   })
+})
+
+it('shows whether the selected day is stored remotely and preserves edits when refreshing', async () => {
+  const remote = {
+    entries: {
+      '2026-11-29': { ...createEmptyEntry(), note: 'Fetched from cloud' },
+    },
+    reflections: {},
+    drafts: {},
+  }
+  repository.loadDaylog.mockResolvedValue(remote)
+  render(<WorkspaceHarness />)
+  await waitForEditor()
+  expect(screen.getByText('2026-11-29 · Saved in Supabase')).toBeTruthy()
+  expect(screen.getByText(/1 logged days fetched from Supabase/)).toBeTruthy()
+  fireEvent.change(field('Write about your day'), {
+    target: { value: 'New local edit' },
+  })
+  expect(screen.getByText(/new changes waiting to save/)).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh from Supabase' }))
+  await waitForEditor()
+  expect(field('Write about your day').value).toBe('New local edit')
+})
+
+it('retains pending changes and reports a verification failure without a success message', async () => {
+  repository.saveDaylog.mockRejectedValue(
+    new Error('Could not verify the saved entry'),
+  )
+  render(<WorkspaceHarness />)
+  await waitForEditor()
+  fireEvent.change(field('Write about your day'), {
+    target: { value: 'Keep my draft' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+  await screen.findByText('Could not verify the saved entry')
+  expect(screen.queryByText('Saved to Supabase and verified')).toBeNull()
+  expect(
+    screen.getByText('2026-11-29 · Not saved to Supabase yet'),
+  ).toBeTruthy()
+  expect(field('Write about your day').value).toBe('Keep my draft')
+})
+
+it('never reports cloud logs as up to date when the initial fetch failed', async () => {
+  repository.loadDaylog.mockRejectedValue(new Error('Network unavailable'))
+  render(<WorkspaceHarness />)
+  await screen.findByText('Network unavailable')
+  expect(screen.queryByText('Your cloud logs are up to date')).toBeNull()
+  expect(screen.getByText(/Cloud connection not verified/)).toBeTruthy()
 })

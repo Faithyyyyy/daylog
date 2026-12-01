@@ -32,3 +32,8 @@ export interface DatedEntry {
   date: string
   entry: Entry
 }
+
+export interface CloudSaveReceipt {
+  document: DaylogDocument
+  verifiedAt: string
+}

@@ -1,5 +1,6 @@
 interface SaveBarProps {
   cloud: boolean
+  cloudReady: boolean
   pending: boolean
   loading: boolean
   saving: boolean
@@ -12,6 +13,7 @@ interface SaveBarProps {
 }
 export function SaveBar({
   cloud,
+  cloudReady,
   pending,
   loading,
   saving,
@@ -28,9 +30,11 @@ export function SaveBar({
       ? 'Saving your changes…'
       : message ||
         (cloud
-          ? pending
-            ? 'Changes waiting to save'
-            : 'Your cloud logs are up to date'
+          ? !cloudReady
+            ? 'Supabase has not loaded. Check the connection message below.'
+            : pending
+              ? 'Changes waiting to save'
+              : 'Your cloud logs are up to date'
           : 'Saved in this browser · sign in for cloud storage')
   return (
     <div className="save-area">

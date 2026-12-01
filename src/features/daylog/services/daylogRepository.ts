@@ -1,6 +1,12 @@
 import { supabase } from '../../../lib/supabase'
 import { normalizeEntry } from '../utils/entry'
-import type { DaylogDocument, Entry, PendingChanges } from '../types'
+import { verifySavedChanges } from '../utils/sync'
+import type {
+  CloudSaveReceipt,
+  DaylogDocument,
+  Entry,
+  PendingChanges,
+} from '../types'
 type EntryRow = Entry & { entry_date: string }
 function database() {
   if (!supabase) throw new Error('Supabase is not configured.')
@@ -71,7 +77,7 @@ export async function saveDaylog(
   userId: string,
   document: DaylogDocument,
   pending: PendingChanges,
-): Promise<void> {
+): Promise<CloudSaveReceipt> {
   const operations: {
     table: string
     conflict: string
@@ -113,4 +119,9 @@ export async function saveDaylog(
       .upsert(operation.rows, { onConflict: operation.conflict })
     if (error) throw explainError(error)
   }
+
+  // A write response alone is not enough: re-fetch and compare every changed record.
+  const fetched = await loadDaylog(userId)
+  verifySavedChanges(document, fetched, pending)
+  return { document: fetched, verifiedAt: new Date().toISOString() }
 }

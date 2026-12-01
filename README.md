@@ -11,7 +11,8 @@ monthly views aggregate the selected period.
 
 Browser edits persist locally on every change. **Save changes** sends pending
 entries, weekly reflections, and monthly drafts to Supabase after sign-in. The UI
-only reports a cloud save after all writes succeed. Failed saves keep pending edits
+only reports a cloud save after all writes succeed and the saved rows have been
+fetched back and checked against the submitted values. Failed saves keep pending edits
 for retry. Signed-out browser logs and each account's cache stay separate.
 Use **Export logs** to download a JSON copy of the current journal.
 
@@ -28,7 +29,7 @@ frontend; never put a secret or service-role key in a Vite variable.
    Disable new user sign-ups in the project's Auth settings for a single-user app.
 3. Open Daylog, choose **Sign in**, and use that user's credentials. Your Supabase
    dashboard login is separate from your app's user account.
-4. Log a day, choose **Save changes**, and look for **Saved to Supabase**. Refresh
+4. Log a day, choose **Save changes**, and look for **Saved to Supabase and verified**. Refresh
    and use History to reopen it. Browse the same rows in Supabase's Table Editor.
 
 The migration is supplied locally; environment variables alone cannot create
@@ -87,3 +88,26 @@ npm run format:check
 
 Prettier is configured in `.prettierrc.json`. Use `npm run format` before committing
 changes to keep JSX, TypeScript, and CSS consistently readable.
+
+## Deployment and verifying persistence
+
+Your local `.env` is intentionally excluded from Git. Add both variables in your
+hosting provider's environment settings **before building** the deployed app:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+
+Use values from the same Supabase project as your local app, then redeploy. Vite
+embeds these variables at build time; changing hosting settings requires a new
+build. Sign into the deployed app with the same Daylog Auth account. Browser-only
+entries are device/origin specific and are not automatically uploaded on sign-in.
+
+After saving, **Saved to Supabase and verified** means Daylog fetched the remote
+rows back and confirmed their values. The cloud status panel shows whether the
+selected day exists in Supabase, the number of remotely fetched logged days, and
+the time of the last fetch. **Refresh from Supabase** reloads those records while
+preserving pending edits in this browser.
+
+For an independent check, open Supabase → Table Editor → `daylog_entries` and
+find the matching `entry_date`. Then open the deployed app in a fresh browser,
+sign into the same Daylog account, and open that date through History.

@@ -3,6 +3,7 @@ import type { View } from './types'
 import { useDaylog } from './hooks/useDaylog'
 import { DatePicker } from './components/DatePicker'
 import { MonthActivity } from './components/MonthActivity'
+import { CloudStatus } from './components/CloudStatus'
 import { SaveBar } from './components/SaveBar'
 import { TodayPage } from './pages/TodayPage'
 import { WeekPage } from './pages/WeekPage'
@@ -39,6 +40,7 @@ export function DaylogWorkspace({
       {tab !== 'history' && <DatePicker date={date} onChange={onDateChange} />}
       <SaveBar
         cloud={Boolean(userId)}
+        cloudReady={log.cloudLoaded}
         pending={log.pending}
         loading={log.loading}
         saving={log.saving}
@@ -48,6 +50,17 @@ export function DaylogWorkspace({
         onSave={log.saveChanges}
         onRetry={log.retryConnection}
         onExport={() => exportDaylog(log.document)}
+      />
+      <CloudStatus
+        cloud={Boolean(userId)}
+        ready={log.cloudLoaded}
+        loading={log.loading}
+        date={dateKey(date)}
+        entry={log.entry}
+        document={log.cloudDocument}
+        fetchedAt={log.lastFetchedAt}
+        onRefresh={log.retryConnection}
+        saving={log.saving}
       />
       {tab !== 'history' && (
         <MonthActivity
