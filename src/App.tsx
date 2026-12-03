@@ -7,6 +7,7 @@ import { AccountPanel } from './features/auth/AccountPanel'
 import { useAuth } from './features/auth/useAuth'
 import { DaylogWorkspace } from './features/daylog/DaylogWorkspace'
 import type { View } from './features/daylog/types'
+import { useEntryDate } from './features/daylog/hooks/useEntryDate'
 import './styles/app.css'
 
 const isNetlifyHosted =
@@ -16,12 +17,18 @@ const isNetlifyHosted =
 export default function App() {
   const [tab, setTab] = useState<View>('today')
   const [dark, setDark] = useState(false)
-  const [date, setDate] = useState(() => new Date())
+  const { date, selectDate, goToToday } = useEntryDate()
   const [accountError, setAccountError] = useState('')
   const [saving, setSaving] = useState(false)
   const { session, loading, error } = useAuth()
   function navigate(view: View) {
+    if (view === 'today') goToToday()
     setTab(view)
+    window.scrollTo(0, 0)
+  }
+  function openDay(date: Date) {
+    selectDate(date)
+    setTab('today')
     window.scrollTo(0, 0)
   }
   return (
@@ -60,8 +67,8 @@ export default function App() {
                 userId={session?.user.id}
                 tab={tab}
                 date={date}
-                onDateChange={setDate}
-                onNavigate={navigate}
+                onDateChange={selectDate}
+                onOpenDay={openDay}
                 onSavingChange={setSaving}
               />
             </>

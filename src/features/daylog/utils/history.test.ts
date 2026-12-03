@@ -99,3 +99,18 @@ it('ignores empty list lines in history and recap counts', () => {
     }),
   ).toHaveLength(0)
 })
+
+it('shows Monday through Wednesday in all-date history across November and December', () => {
+  const dailyEntries: Entries = {
+    '2026-11-30': { ...createEmptyEntry(), note: 'Monday' },
+    '2026-12-01': { ...createEmptyEntry(), note: 'Tuesday' },
+    '2026-12-02': { ...createEmptyEntry(), note: 'Wednesday' },
+  }
+  expect(filterHistory(dailyEntries, '', '').map((item) => item.date)).toEqual([
+    '2026-12-02',
+    '2026-12-01',
+    '2026-11-30',
+  ])
+  expect(monthEntries(dailyEntries, parseDateKey('2026-12-03'))).toHaveLength(2)
+  expect(weekEntries(dailyEntries, parseDateKey('2026-12-03'))).toHaveLength(3)
+})

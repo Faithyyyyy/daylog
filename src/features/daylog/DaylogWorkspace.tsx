@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import type { View } from './types'
 import { useDaylog } from './hooks/useDaylog'
+import { PastDateNotice } from './components/PastDateNotice'
 import { DatePicker } from './components/DatePicker'
 import { MonthActivity } from './components/MonthActivity'
 import { CloudStatus } from './components/CloudStatus'
@@ -16,7 +17,7 @@ interface DaylogWorkspaceProps {
   tab: View
   date: Date
   onDateChange: (date: Date) => void
-  onNavigate: (view: View) => void
+  onOpenDay: (date: Date) => void
   onSavingChange: (saving: boolean) => void
 }
 export function DaylogWorkspace({
@@ -24,7 +25,7 @@ export function DaylogWorkspace({
   tab,
   date,
   onDateChange,
-  onNavigate,
+  onOpenDay,
   onSavingChange,
 }: DaylogWorkspaceProps) {
   const log = useDaylog(date, userId)
@@ -32,12 +33,14 @@ export function DaylogWorkspace({
     onSavingChange(log.saving)
   }, [log.saving, onSavingChange])
   function openDay(key: string) {
-    onDateChange(parseDateKey(key))
-    onNavigate('today')
+    onOpenDay(parseDateKey(key))
   }
   return (
     <>
       {tab !== 'history' && <DatePicker date={date} onChange={onDateChange} />}
+      {tab === 'today' && (
+        <PastDateNotice date={date} onToday={() => onOpenDay(new Date())} />
+      )}
       <SaveBar
         cloud={Boolean(userId)}
         cloudReady={log.cloudLoaded}

@@ -31,7 +31,10 @@ function WorkspaceHarness() {
         tab={tab}
         date={date}
         onDateChange={setDate}
-        onNavigate={setTab}
+        onOpenDay={(day) => {
+          setDate(day)
+          setTab('today')
+        }}
         onSavingChange={onSavingChange}
       />
     </>

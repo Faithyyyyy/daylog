@@ -55,7 +55,7 @@ export function MonthActivity({
         })}
       </div>
       <div className="month-footer">
-        <span>Choose a square to revisit a day.</span>
+        <span>This month only. History includes all months.</span>
         <div className="legend">
           Less{' '}
           {[0, 1, 2, 3, 4].map((level) => (
