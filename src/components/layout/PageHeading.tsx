@@ -36,7 +36,7 @@ export function PageHeading({ tab, date: now }: { tab: View; date: Date }) {
           {tab === 'history'
             ? 'Revisit the work, the wins, and the days in between.'
             : tab === 'today'
-              ? 'A place for what you built, what you learned, and how it all felt.'
+              ? 'A home for what you built, what you learned, and how it all felt.'
               : tab === 'week'
                 ? 'Take a breath. Your progress is more than a to-do list.'
                 : 'Your proof of work, built from the days you showed up.'}
