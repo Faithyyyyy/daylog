@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { entrySyncStatus } from '../utils/entrySyncStatus'
 import type { Entries } from '../types'
 import { filterHistory, loggedEntries } from '../utils/history'
 import { Icon } from '../../../components/ui/Icon'
@@ -6,9 +7,18 @@ import { HistoryEntryCard } from '../components/HistoryEntryCard'
 interface HistoryPageProps {
   entries: Entries
   onOpen: (date: string) => void
+  cloud?: boolean
+  cloudEntries?: Entries | null
+  cloudReady?: boolean
 }
 const PAGE_SIZE = 20
-export function HistoryPage({ entries, onOpen }: HistoryPageProps) {
+export function HistoryPage({
+  entries,
+  onOpen,
+  cloud = false,
+  cloudEntries = null,
+  cloudReady = false,
+}: HistoryPageProps) {
   const [month, setMonth] = useState('')
   const [query, setQuery] = useState('')
   const [visible, setVisible] = useState(PAGE_SIZE)
@@ -62,10 +72,24 @@ export function HistoryPage({ entries, onOpen }: HistoryPageProps) {
           ? ' matching your filters'
           : ` in your journal · ${total} total`}
       </p>
+      <p className="history-sync-hint">
+        Days marked “Only on this device” are browser drafts, not cloud saves.
+        Use Save changes to upload them after signing in.
+      </p>
       {results.length ? (
         <div className="history-list">
           {results.slice(0, visible).map((item) => (
-            <HistoryEntryCard key={item.date} item={item} onOpen={onOpen} />
+            <HistoryEntryCard
+              key={item.date}
+              item={item}
+              onOpen={onOpen}
+              syncStatus={entrySyncStatus(
+                item.entry,
+                cloudEntries?.[item.date],
+                cloud,
+                cloudReady,
+              )}
+            />
           ))}
         </div>
       ) : (

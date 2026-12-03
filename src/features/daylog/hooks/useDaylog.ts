@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { DaylogDocument, StoredDaylog, UpdateEntry } from '../types'
 import { createEmptyEntry } from '../utils/entry'
 import { mergeCloud, applySaveReceipt } from '../utils/sync'
@@ -38,6 +38,8 @@ export function useDaylog(date: Date, userId?: string) {
     null,
   )
   const [lastFetchedAt, setLastFetchedAt] = useState('')
+  const requestVersion = useRef(0)
+  const saveInFlight = useRef(false)
   const selectedKey = dateKey(date)
   const selectedWeek = weekKey(date)
   const selectedMonth = monthKey(date)
@@ -54,9 +56,10 @@ export function useDaylog(date: Date, userId?: string) {
   useEffect(() => {
     if (!userId) return
     let cancelled = false
+    const version = ++requestVersion.current
     loadDaylog(userId)
       .then((remote) => {
-        if (cancelled) return
+        if (cancelled || version !== requestVersion.current) return
         setStore((local) => mergeCloud(remote, local))
         setCloudLoaded(true)
         setCloudDocument(remote)
@@ -64,7 +67,7 @@ export function useDaylog(date: Date, userId?: string) {
         setError('')
       })
       .catch((reason) => {
-        if (!cancelled)
+        if (!cancelled && version === requestVersion.current)
           setError(
             reason instanceof Error
               ? reason.message
@@ -72,12 +75,32 @@ export function useDaylog(date: Date, userId?: string) {
           )
       })
       .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled && version === requestVersion.current) setLoading(false)
       })
     return () => {
       cancelled = true
     }
   }, [userId, retryCount])
+  const refreshFromCloud = useCallback(() => {
+    if (!userId || saveInFlight.current) return
+    setRetryCount((count) => count + 1)
+  }, [userId])
+
+  useEffect(() => {
+    if (!userId) return
+    function refreshWhenVisible() {
+      if (document.visibilityState === 'visible') refreshFromCloud()
+    }
+    window.addEventListener('focus', refreshWhenVisible)
+    window.addEventListener('online', refreshWhenVisible)
+    document.addEventListener('visibilitychange', refreshWhenVisible)
+    return () => {
+      window.removeEventListener('focus', refreshWhenVisible)
+      window.removeEventListener('online', refreshWhenVisible)
+      document.removeEventListener('visibilitychange', refreshWhenVisible)
+    }
+  }, [userId, refreshFromCloud])
+
   const updateEntry: UpdateEntry = (field, value) => {
     setSaveMessage('')
     setStore((current) => ({
@@ -117,6 +140,10 @@ export function useDaylog(date: Date, userId?: string) {
     }))
   }
   async function saveChanges() {
+    if (saveInFlight.current) return
+    saveInFlight.current = true
+    // Ignore responses from cloud reads started before this save.
+    requestVersion.current += 1
     const snapshot = store
     setError('')
     setSaveMessage('')
@@ -149,6 +176,7 @@ export function useDaylog(date: Date, userId?: string) {
           : 'Save failed. Your edits are still on this page.',
       )
     } finally {
+      saveInFlight.current = false
       setSaving(false)
     }
   }
@@ -182,5 +210,6 @@ export function useDaylog(date: Date, userId?: string) {
     saveMessage,
     saveChanges,
     retryConnection,
+    refreshFromCloud,
   }
 }

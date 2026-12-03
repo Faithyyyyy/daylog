@@ -1,5 +1,6 @@
 interface SaveBarProps {
   cloud: boolean
+  cloudConfigured: boolean
   cloudReady: boolean
   pending: boolean
   loading: boolean
@@ -13,6 +14,7 @@ interface SaveBarProps {
 }
 export function SaveBar({
   cloud,
+  cloudConfigured,
   cloudReady,
   pending,
   loading,
@@ -35,7 +37,9 @@ export function SaveBar({
             : pending
               ? 'Changes waiting to save'
               : 'Your cloud logs are up to date'
-          : 'Saved in this browser · sign in for cloud storage')
+          : cloudConfigured
+            ? 'Saved in this browser · sign in for cloud storage'
+            : 'Saved in this browser · Supabase is not configured in this deployment')
   return (
     <div className="save-area">
       <div className="save-bar">
@@ -43,6 +47,11 @@ export function SaveBar({
           {status}
         </span>
         <div>
+          {!cloud && cloudConfigured && (
+            <a className="primary" href="#daylog-account">
+              Sign in for cloud storage
+            </a>
+          )}
           <button className="secondary" onClick={onExport}>
             Export logs
           </button>

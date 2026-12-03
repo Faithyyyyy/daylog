@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  act,
   cleanup,
   fireEvent,
   render,
@@ -248,4 +249,78 @@ it('never reports cloud logs as up to date when the initial fetch failed', async
   await screen.findByText('Network unavailable')
   expect(screen.queryByText('Your cloud logs are up to date')).toBeNull()
   expect(screen.getByText(/Cloud connection not verified/)).toBeTruthy()
+})
+
+it('refreshes cloud history on focus without losing a laptop-only Tuesday draft', async () => {
+  const cloudBefore = {
+    entries: {
+      '2026-11-30': { ...createEmptyEntry(), note: 'Monday cloud entry' },
+      '2026-12-03': { ...createEmptyEntry(), note: 'Thursday cloud entry' },
+    },
+    reflections: {},
+    drafts: {},
+  }
+  repository.loadDaylog.mockResolvedValue(cloudBefore)
+  render(<WorkspaceHarness />)
+  await waitForEditor()
+  fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Next day' }))
+  fireEvent.change(field('Write about your day'), {
+    target: { value: 'Tuesday laptop draft' },
+  })
+  repository.loadDaylog.mockResolvedValue({
+    ...cloudBefore,
+    entries: {
+      ...cloudBefore.entries,
+      '2026-12-02': { ...createEmptyEntry(), note: 'Wednesday saved on phone' },
+    },
+  })
+  fireEvent(window, new Event('focus'))
+  await waitFor(() => expect(repository.loadDaylog).toHaveBeenCalledTimes(2))
+  await waitFor(() =>
+    expect(
+      screen.getByText(/3 logged days fetched from Supabase/),
+    ).toBeTruthy(),
+  )
+  expect(field('Write about your day').value).toBe('Tuesday laptop draft')
+  fireEvent.click(screen.getByRole('button', { name: 'View history' }))
+  await screen.findByRole('button', { name: 'Open log for December 2, 2026' })
+  expect(
+    screen.getByRole('button', { name: 'Open log for December 1, 2026' })
+      .textContent,
+  ).toContain('Only on this device')
+  expect(
+    screen.getByRole('button', { name: 'Open log for December 2, 2026' })
+      .textContent,
+  ).toContain('Saved in Supabase')
+  expect(
+    screen.getByRole('button', { name: 'Open log for November 30, 2026' }),
+  ).toBeTruthy()
+  expect(
+    screen.getByRole('button', { name: 'Open log for December 3, 2026' }),
+  ).toBeTruthy()
+})
+
+it('ignores a stale background response that arrives after a verified save', async () => {
+  render(<WorkspaceHarness />)
+  await waitForEditor()
+  fireEvent.change(field('Write about your day'), {
+    target: { value: 'The verified version' },
+  })
+  let finishRead!: (value: DaylogDocument) => void
+  repository.loadDaylog.mockImplementationOnce(
+    () =>
+      new Promise<DaylogDocument>((resolve) => {
+        finishRead = resolve
+      }),
+  )
+  fireEvent(window, new Event('focus'))
+  await waitFor(() => expect(repository.loadDaylog).toHaveBeenCalledTimes(2))
+  fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+  await screen.findByText('Saved to Supabase and verified')
+  await act(async () =>
+    finishRead({ entries: {}, reflections: {}, drafts: {} }),
+  )
+  expect(field('Write about your day').value).toBe('The verified version')
+  expect(screen.getByText('2026-11-29 · Saved in Supabase')).toBeTruthy()
 })

@@ -111,3 +111,9 @@ preserving pending edits in this browser.
 For an independent check, open Supabase → Table Editor → `daylog_entries` and
 find the matching `entry_date`. Then open the deployed app in a fresh browser,
 sign into the same Daylog account, and open that date through History.
+
+Cloud history refreshes on window focus, returning to the visible tab, reconnecting
+online, and opening History. Pending local edits survive these refreshes. Each
+History card identifies whether the day is saved remotely, has unsaved changes,
+or exists only on the current device. Both devices must use the same project URL
+and Auth account to see the same cloud records; local drafts remain device-specific.

@@ -7,7 +7,6 @@ interface AccountPanelProps {
   onError: (message: string) => void
 }
 export function AccountPanel({ email, pending, onError }: AccountPanelProps) {
-  const [expanded, setExpanded] = useState(false)
   const [address, setAddress] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -47,13 +46,17 @@ export function AccountPanel({ email, pending, onError }: AccountPanelProps) {
   }
   if (!supabase)
     return (
-      <p className="storage-notice">
+      <p className="storage-notice" id="daylog-account">
         Browser storage only. Configure Supabase to access your logs on other
         devices.
       </p>
     )
   return (
-    <section className="account-panel">
+    <section
+      className="account-panel"
+      id="daylog-account"
+      aria-label="Daylog account"
+    >
       <div className="account-summary">
         <div>
           <b>{email ? 'Your private journal' : 'Keep your days with you'}</b>
@@ -63,7 +66,7 @@ export function AccountPanel({ email, pending, onError }: AccountPanelProps) {
               : 'Entries stay in this browser until you sign in. Sign in to access your cloud logs.'}
           </p>
         </div>
-        {email ? (
+        {email && (
           <button
             className="secondary"
             onClick={signOut}
@@ -71,18 +74,14 @@ export function AccountPanel({ email, pending, onError }: AccountPanelProps) {
           >
             {busy ? 'Signing out…' : 'Sign out'}
           </button>
-        ) : (
-          <button
-            className="secondary"
-            onClick={() => setExpanded(!expanded)}
-            aria-expanded={expanded}
-          >
-            {expanded ? 'Close sign-in' : 'Sign in'}
-          </button>
         )}
       </div>
-      {!email && expanded && (
-        <form className="sign-in-form" onSubmit={signIn}>
+      {!email && (
+        <form
+          className="sign-in-form"
+          aria-label="Sign in to Daylog"
+          onSubmit={signIn}
+        >
           <label>
             Email
             <input

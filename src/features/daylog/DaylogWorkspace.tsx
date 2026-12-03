@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { supabase } from '../../lib/supabase'
 import type { View } from './types'
 import { useDaylog } from './hooks/useDaylog'
 import { PastDateNotice } from './components/PastDateNotice'
@@ -32,6 +33,9 @@ export function DaylogWorkspace({
   useEffect(() => {
     onSavingChange(log.saving)
   }, [log.saving, onSavingChange])
+  useEffect(() => {
+    if (tab === 'history') log.refreshFromCloud()
+  }, [tab, log.refreshFromCloud])
   function openDay(key: string) {
     onOpenDay(parseDateKey(key))
   }
@@ -43,6 +47,7 @@ export function DaylogWorkspace({
       )}
       <SaveBar
         cloud={Boolean(userId)}
+        cloudConfigured={Boolean(supabase)}
         cloudReady={log.cloudLoaded}
         pending={log.pending}
         loading={log.loading}
@@ -100,7 +105,13 @@ export function DaylogWorkspace({
           />
         )}
         {tab === 'history' && (
-          <HistoryPage entries={log.entries} onOpen={openDay} />
+          <HistoryPage
+            entries={log.entries}
+            onOpen={openDay}
+            cloud={Boolean(userId)}
+            cloudEntries={log.cloudDocument?.entries ?? null}
+            cloudReady={log.cloudLoaded}
+          />
         )}
       </fieldset>
     </>

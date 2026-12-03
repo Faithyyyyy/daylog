@@ -5,10 +5,12 @@ import { Icon } from '../../../components/ui/Icon'
 interface HistoryEntryCardProps {
   item: DatedEntry
   onOpen: (date: string) => void
+  syncStatus: string
 }
 export function HistoryEntryCard({
   item: { date, entry },
   onOpen,
+  syncStatus,
 }: HistoryEntryCardProps) {
   const day = parseDateKey(date)
   const mood = entry.mood !== null ? moods[entry.mood] : null
@@ -47,6 +49,7 @@ export function HistoryEntryCard({
           </span>
         </span>
         <span className="history-preview">{preview}</span>
+        <span className="history-sync-status">{syncStatus}</span>
         <span className="history-meta">
           {entry.built.length} built · {entry.wins.length} wins ·{' '}
           {entry.losses.length} lessons

@@ -417,3 +417,33 @@ button.day-cell {
   font-size: 13px;
   line-height: 1.7;
 }
+
+.history-sync-status {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--accent);
+  line-height: 1.6;
+}
+.history-sync-hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+  margin-bottom: 18px;
+}
+
+#daylog-account {
+  scroll-margin-top: 20px;
+}
+.account-summary {
+  flex-wrap: wrap;
+}
+.account-summary > div {
+  min-width: 0;
+  flex: 1 1 220px;
+}
+.account-summary p {
+  overflow-wrap: anywhere;
+}
+.save-bar > div {
+  flex-wrap: wrap;
+}
